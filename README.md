@@ -86,35 +86,58 @@ LightGBM Super-Booster     XGBoost Forest Booster     Dense Transformer (BGE-M3)
 ### Architecture Diagram
 
 ```mermaid
-flowchart LR
-    A["Phase 0: Raw Multi-Lingual Entity Ingestion<br/>1.73M Query Entities & 9.97M Catalog Targets"]
-    B["Phase 1: Lightweight Text Preprocessing<br/>NFKC Unicode Normalization, Token Parsing,<br/>Legal Suffix Stripping"]
-    C["Phase 2: Multi-Path Candidate Generation<br/>Indian Phonetic Keys, Dynamic Token IDF,<br/>Brand Root, Compound Address"]
-    D["Phase 3: Pairwise Feature Extraction<br/>Similarity Vector X ∈ ℝ³⁶ &<br/>Data-Quality Context Vector Q ∈ ℝ⁵"]
-    E["Phase 4: Learnable Fuzzy Weighting Module<br/>Latent Neural Estimation: Reliability R,<br/>Informativeness I, Ambiguity A, Uncertainty U"]
-    F["Phase 5: Analytic Weight Calculation & Feature Modulation<br/>wᵢ = (Rᵢ · Iᵢ)/(1 + Aᵢ), w̃ᵢ = wᵢ(1 − Uᵢ),<br/>Z = W̃ ⊙ X"]
+flowchart TD
+    A["Phase 0: Raw Multilingual Entity Ingestion<br/>1.73M Query Entities | 9.97M Catalog Targets"]
+
+    B["Phase 1: Lightweight Text Preprocessing<br/>NFKC Unicode Normalization, Token Parsing<br/>Legal Suffix Stripping"]
+
+    C["Phase 2: Multi-Path Candidate Generation<br/>Indian Phonetic Keys, Dynamic Token IDF<br/>Brand Root, Compound Address"]
+
+    D["Phase 3: Pairwise Feature Extraction<br/>36-Dimensional Similarity Vector X<br/>5-Dimensional Data Quality Vector Q"]
+
+    E["Phase 4: Learnable Fuzzy Weighting<br/>Reliability R | Informativeness I<br/>Ambiguity A | Uncertainty U"]
+
+    F["Phase 5: Analytic Weight Calculation<br/>w_i = (R_i * I_i) / (1 + A_i)<br/>adjusted_w_i = w_i * (1 - U_i)<br/>Z = adjusted_W * X (element-wise)"]
 
     A --> B --> C --> D --> E --> F
 
-    subgraph Parallel ["Phase 6: Parallel Multi-Model Scoring Engine"]
-        direction TB
-        H1["LightGBM Super-Booster<br/>(Modulated Features Z)"]
-        H2["XGBoost Forest Booster<br/>(Modulated Features Z)"]
-        H3["Dense Transformer BAAI/bge-m3<br/>(Deep Semantic Embeddings)"]
+    subgraph scoring ["Phase 6: Parallel Multi-Model Scoring Engine"]
+        direction LR
+        H1["LightGBM<br/>Modulated Features Z"]
+        H2["XGBoost<br/>Modulated Features Z"]
+        H3["BAAI/bge-m3<br/>Semantic Embeddings"]
     end
 
     F --> H1
     F --> H2
     B --> H3
 
-    H1 --> I["Phase 7: Score Combination Meta-Learner<br/>Stacking Function:<br/>p_final = g_ϕ(p_LGBM, p_XGB, s_Transformer)"]
+    I["Phase 7: Score Combination Meta-Learner<br/>Stacking: LightGBM + XGBoost + Transformer"]
+
+    H1 --> I
     H2 --> I
     H3 --> I
 
-    I --> J["Phase 8: Calibrated Geography Decision & Business Rules<br/>Optimal Thresholds τ, Strict Postal Veto,<br/>Singleton Suppression"]
-    J --> K["Phase 9: Final Submission Deliverables<br/>matching_results.tsv & candidate_pairs.tsv"]
-```
+    J["Phase 8: Calibrated Geography Decision<br/>Optimal Thresholds, Strict Postal Veto<br/>Singleton Suppression"]
 
+    K["Phase 9: Final Submission Deliverables<br/>matching_results.tsv<br/>candidate_pairs.tsv"]
+
+    I --> J --> K
+
+    classDef ingestion fill:#172554,stroke:#60a5fa,color:#ffffff
+    classDef processing fill:#1e293b,stroke:#64748b,color:#ffffff
+    classDef fuzzy fill:#2e1065,stroke:#a78bfa,color:#ffffff
+    classDef model fill:#134e4a,stroke:#2dd4bf,color:#ffffff
+    classDef decision fill:#422006,stroke:#f59e0b,color:#ffffff
+    classDef output fill:#14532d,stroke:#4ade80,color:#ffffff
+
+    class A ingestion
+    class B,C,D processing
+    class E,F fuzzy
+    class H1,H2,H3 model
+    class I,J decision
+    class K output
+```
 ---
 
 ## 3. Mathematical Formulation
